@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "AIChE Attendance" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
+    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header" data-controller="navigation" data-action="click@window->navigation#dismiss keydown.esc@window->navigation#close turbo:before-cache@document->navigation#close">
+      <div class="nav-container">
+        <div class="nav-topline">
+          <%= link_to "AIChE Attendance", root_path, class: "brand" %>
+          <% if current_user %>
+            <details class="nav-menu account-menu" name="site-menu">
+              <summary aria-label="Signed in as <%= current_user.full_name.presence || current_user.email %>">
+                <span class="account-name"><%= current_user.full_name.presence || current_user.email %></span>
+                <span class="role-badge"><%= current_role.humanize %></span>
+              </summary>
+              <div class="nav-dropdown">
+                <%= navigation_link "My profile", profile_path, active: controller_name == "members" && request.path.start_with?(profile_path) %>
+                <%= button_to "Sign out", sign_out_path, method: :delete, class: "nav-link" %>
+              </div>
+            </details>
+          <% elsif google_login_enabled? %>
+            <%= button_to "Sign in with Google", google_sign_in_path, class: "button nav-sign-in", data: { turbo: false } %>
+          <% else %>
+            <span class="login-status">Google login is unavailable.</span>
+          <% end %>
+        </div>
+        <nav class="main-navigation" aria-label="Main navigation">
+          <%= navigation_link "Home", root_path %>
+          <%= navigation_link "Events", events_path, active: (controller_name == "events" && action_name != "summary") || controller_name == "event_types" %>
+          <% if officer? %>
+            <%= navigation_link "Members", members_path, active: controller_name == "members" && action_name != "leaderboard" && !request.path.start_with?(profile_path) %>
+            <% reports_active = controller_name == "analytics" || action_name == "leaderboard" || (controller_name == "events" && action_name == "summary") %>
+            <details class="nav-menu reports-menu <%= "nav-menu-active" if reports_active %>" name="site-menu">
+              <summary>Reports</summary>
+              <div class="nav-dropdown">
+                <%= navigation_link "Attendance analytics", analytics_path, active: controller_name == "analytics" %>
+                <%= navigation_link "Attendance leaderboard", leaderboard_members_path %>
+                <%= navigation_link "Yearly summary", summary_events_path %>
+              </div>
+            </details>
+          <% end %>
+          <%= navigation_link "How to use", help_path %>
+        </nav>
+      </div>
+    </header>
+    <main id="main-content" class="container">
+      <% flash.each do |type, message| %>
+        <div class="flash <%= type == "alert" ? "flash-alert" : "flash-notice" %>" role="<%= type == "alert" ? "alert" : "status" %>">
+          <%= message %>
+        </div>
+      <% end %>
+      <%= yield %>
+    </main>
+    <footer class="container site-footer">American Institute of Chemical Engineers · Attendance tracker MVP</footer>
+  </body>
+</html>

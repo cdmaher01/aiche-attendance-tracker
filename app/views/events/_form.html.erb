@@ -1,0 +1,44 @@
+<%= form_with model: event, class: "card event-form" do |form| %>
+  <% if event.errors.any? %>
+    <div class="flash flash-alert" role="alert">
+      <p>Please correct the following:</p>
+      <ul>
+        <% event.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+  <div class="field">
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true %>
+  </div>
+  <div class="field">
+    <%= form.label :date %>
+    <%= form.date_field :date, required: true %>
+  </div>
+  <div class="field">
+    <%= form.label :status %>
+    <%= form.select :status, Event::STATUSES.map { |status| [status.humanize, status] } %>
+  </div>
+  <div class="field">
+    <%= form.label :event_type_id, "Event type" %>
+    <%= form.collection_select :event_type_id, @event_types, :id, :name, { include_blank: "Select an event type" }, { required: true } %>
+    <% if @event_types.empty? %>
+      <p class="muted">Add an event type before creating an event.</p>
+    <% end %>
+    <%= link_to "Manage event types", event_types_path %>
+  </div>
+  <div class="field">
+    <%= form.label :location %>
+    <%= form.text_field :location, required: true %>
+  </div>
+  <div class="field">
+    <%= form.label :description, "Description (optional)" %>
+    <%= form.text_area :description, rows: 5 %>
+  </div>
+  <div class="actions">
+    <%= form.submit class: "button", disabled: @event_types.empty? %>
+    <%= link_to "Cancel", event.persisted? ? event_path(event) : events_path %>
+  </div>
+<% end %>
